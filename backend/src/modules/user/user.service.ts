@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import {USER_ENTITY_REPOSITORY, UserProfileType} from '../../shared/constants/constants';
 import { UserEntity } from './entity/user.entity';
 import { CreateUserDto } from './dto/create-user.dto';
+import {UserJwtDataDto} from "../../shared/dto/user-jwt-data.dto";
 
 @Injectable()
 export class UserService {
@@ -24,5 +25,9 @@ export class UserService {
     return this.userEntityRepository.findOne({
       where: { email },
     });
+  }
+
+  async getInfoAboutUser(data: UserJwtDataDto){
+    return this.userEntityRepository.findByPk(data.sub)
   }
 }
