@@ -1,8 +1,8 @@
 import { ConfigType } from '@nestjs/config';
 import { Sequelize } from 'sequelize-typescript';
-import {POSTGRES, SEQUELIZE} from "../../shared/constants/constants";
-import postgresConfig from "../../config/postgres.config";
-import appConfig from "../../config/app.config";
+import { POSTGRES, SEQUELIZE } from '../../shared/constants/constants';
+import postgresConfig from '../../config/postgres.config';
+import appConfig from '../../config/app.config';
 
 export const postgresProviders = [
   {

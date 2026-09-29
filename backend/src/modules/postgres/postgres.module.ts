@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
 import { postgresProviders } from './postgres.providers';
 import { ConfigModule } from '@nestjs/config';
-import postgresConfig from "../../config/postgres.config";
-import appConfig from "../../config/app.config";
+import postgresConfig from '../../config/postgres.config';
+import appConfig from '../../config/app.config';
 
 @Module({
   providers: [...postgresProviders],

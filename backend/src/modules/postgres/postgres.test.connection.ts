@@ -1,7 +1,7 @@
 import { postgresProviders } from './postgres.providers';
 import { ConfigType } from '@nestjs/config';
-import postgresConfig from "../../config/postgres.config";
-import appConfig from "../../config/app.config";
+import postgresConfig from '../../config/postgres.config';
+import appConfig from '../../config/app.config';
 
 export const postgresTestConnection = async (
   postgresConf: ConfigType<typeof postgresConfig>,
