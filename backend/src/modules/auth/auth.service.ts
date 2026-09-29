@@ -8,7 +8,7 @@ import { ConfigType } from '@nestjs/config';
 import jwtConfig from '../../config/jwt.config';
 import { JwtService } from '@nestjs/jwt';
 import { JwtPayload } from './strategy/jwt.strategy';
-import {OAuthUserDto} from "./dto/oauth-user.dto";
+import { OAuthUserDto } from './dto/oauth-user.dto';
 
 @Injectable()
 export class AuthService {
@@ -27,6 +27,7 @@ export class AuthService {
     const tokens = this.jwtAuthService.generateTokens({
       sub: dataValues.id,
       email: dataValues.email,
+      userType: dataValues.userType,
     });
 
     this.setTokenInCookie(res, tokens.refreshToken);
@@ -43,6 +44,7 @@ export class AuthService {
     const tokens = this.jwtAuthService.generateTokens({
       sub: dataValues.id,
       email: dataValues.email,
+      userType: dataValues.userType,
     });
 
     this.setTokenInCookie(res, tokens.refreshToken);
@@ -71,6 +73,7 @@ export class AuthService {
     const tokens = this.jwtAuthService.generateTokens({
       sub: userDataValues.id,
       email: userDataValues.email,
+      userType: userDataValues.userType,
     });
 
     this.setTokenInCookie(res, tokens.refreshToken);

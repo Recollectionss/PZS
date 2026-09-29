@@ -1,4 +1,5 @@
 import { Column, DataType, Model, Table } from 'sequelize-typescript';
+import { UserProfileType } from '../../../shared/constants/constants';
 
 @Table({ tableName: 'user_entity' })
 export class UserEntity extends Model {
@@ -30,4 +31,10 @@ export class UserEntity extends Model {
     allowNull: true,
   })
   googleId: string;
+
+  @Column({
+    type: DataType.ENUM(...Object.values(UserProfileType)),
+    allowNull: false,
+  })
+  userType: UserProfileType;
 }

@@ -13,3 +13,8 @@ export const KEYS = {
     private_key: 'private.dev.pem',
   },
 };
+
+export enum UserProfileType {
+  USER = 'USER',
+  ADMIN = 'ADMIN',
+}
