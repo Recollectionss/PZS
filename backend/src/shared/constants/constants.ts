@@ -3,6 +3,8 @@ export const POSTGRES = 'postgres';
 
 export const USER_ENTITY_REPOSITORY = 'USER_ENTITY_REPOSITORY';
 
+export const GAME_ENTITY_REPOSITORY = 'GAME_ENTITY_REPOSITORY';
+
 export const KEYS = {
   production: {
     public_key: 'public.pem',

@@ -1,8 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
-import {USER_ENTITY_REPOSITORY, UserProfileType} from '../../shared/constants/constants';
+import {
+  USER_ENTITY_REPOSITORY,
+  UserProfileType,
+} from '../../shared/constants/constants';
 import { UserEntity } from './entity/user.entity';
 import { CreateUserDto } from './dto/create-user.dto';
-import {UserJwtDataDto} from "../../shared/dto/user-jwt-data.dto";
+import { UserJwtDataDto } from '../../shared/dto/user-jwt-data.dto';
 
 @Injectable()
 export class UserService {
@@ -27,7 +30,7 @@ export class UserService {
     });
   }
 
-  async getInfoAboutUser(data: UserJwtDataDto){
-    return this.userEntityRepository.findByPk(data.sub)
+  async getInfoAboutUser(data: UserJwtDataDto) {
+    return this.userEntityRepository.findByPk(data.sub);
   }
 }
