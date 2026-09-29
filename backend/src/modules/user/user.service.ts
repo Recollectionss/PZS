@@ -17,4 +17,9 @@ export class UserService {
   async getById(id: string): Promise<UserEntity> {
     return this.userEntityRepository.findByPk(id);
   }
+  async getByEmail(email: string): Promise<UserEntity> {
+    return this.userEntityRepository.findOne({
+      where: { email },
+    });
+  }
 }
