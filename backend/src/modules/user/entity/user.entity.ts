@@ -1,5 +1,6 @@
-import { Column, DataType, Model, Table } from 'sequelize-typescript';
+import { Column, DataType, HasMany, Model, Table } from 'sequelize-typescript';
 import { UserProfileType } from '../../../shared/constants/constants';
+import { LibraryEntity } from '../../library/entity/library.entity';
 
 @Table({ tableName: 'user_entity' })
 export class UserEntity extends Model {
@@ -37,4 +38,7 @@ export class UserEntity extends Model {
     allowNull: false,
   })
   userType: UserProfileType;
+
+  @HasMany(() => LibraryEntity)
+  library: LibraryEntity[];
 }

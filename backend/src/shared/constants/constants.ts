@@ -5,6 +5,8 @@ export const USER_ENTITY_REPOSITORY = 'USER_ENTITY_REPOSITORY';
 
 export const GAME_ENTITY_REPOSITORY = 'GAME_ENTITY_REPOSITORY';
 
+export const LIBRARY_ENTITY_REPOSITORY = 'LIBRARY_ENTITY_REPOSITORY';
+
 export const KEYS = {
   production: {
     public_key: 'public.pem',
@@ -19,4 +21,11 @@ export const KEYS = {
 export enum UserProfileType {
   USER = 'USER',
   ADMIN = 'ADMIN',
+}
+
+export enum LibraryStatus {
+  PLANNED = 'PLANNED',
+  PLAYING = 'PLAYING',
+  COMPLETED = 'COMPLETED',
+  ABANDONED = 'ABANDONED',
 }
