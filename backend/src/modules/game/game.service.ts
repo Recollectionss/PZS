@@ -19,12 +19,27 @@ export class GameService {
     return dataValues;
   }
 
-  async getMany(page: number, limit: number): Promise<GameEntity[]> {}
+  async getMany(page: number, limit: number): Promise<GameEntity[]> {
+    const offset = (page - 1) * limit;
+    return await this.gameEntityRepository.findAll({
+      limit,
+      offset,
+    });
+  }
 
-  async create(data: GameEntityDto) {}
+  async create(data: GameEntityDto): Promise<GameEntityDto> {
+    return this.gameEntityRepository.create({ data });
+  }
 
-  async update(id: string, data: UpdateGameEntityDto) {
-    const dataValues = await this.gameEntityRepository.findByPk(id);
+  async update(id: string, data: UpdateGameEntityDto): Promise<GameEntityDto> {
+    const affectedCount = await this.gameEntityRepository.update(
+      { data },
+      { where: { id } },
+    );
+    if (!affectedCount || affectedCount.length < 0) {
+      throw new NotFoundException('Game not found');
+    }
+    return this.gameEntityRepository.findByPk(id);
   }
 
   async delete(id: string): Promise<void> {
