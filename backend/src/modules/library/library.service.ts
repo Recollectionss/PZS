@@ -1,4 +1,89 @@
-import { Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import {
+  LIBRARY_ENTITY_REPOSITORY,
+  UserProfileType,
+} from '../../shared/constants/constants';
+import { LibraryEntity } from './entity/library.entity';
+import { UserJwtDataDto } from '../../shared/dto/user-jwt-data.dto';
+import { LibraryDto } from './dto/library.dto';
+import { UpdateLibraryDto } from './dto/update_library.dto';
+import { GameService } from '../game/game.service';
+import { CreateLibraryDto } from './dto/create_library.dto';
 
 @Injectable()
-export class LibraryService {}
+export class LibraryService {
+  constructor(
+    @Inject(LIBRARY_ENTITY_REPOSITORY)
+    private readonly libraryEntityRepository: typeof LibraryEntity,
+    private readonly gameService: GameService,
+  ) {}
+
+  async get(page: number, limit: number, userData: UserJwtDataDto) {
+    const offset = (page - 1) * limit;
+    return await this.libraryEntityRepository.findAll({
+      limit,
+      offset,
+      where: { userId: userData.sub },
+    });
+  }
+
+  async addRecord(
+    userData: UserJwtDataDto,
+    data: CreateLibraryDto,
+  ): Promise<LibraryDto> {
+    if (!(await this.gameService.checkGameExists(data.gameId))) {
+      throw new NotFoundException('Game not found');
+    }
+
+    const existing = await this.libraryEntityRepository.findOne({
+      where: {
+        userId: userData.sub,
+        gameId: data.gameId,
+      },
+    });
+
+    if (existing) {
+      throw new ConflictException('Game already in library');
+    }
+
+    return await this.libraryEntityRepository.create({
+      ...data,
+      userId: userData.sub,
+    });
+  }
+
+  async update(userData: UserJwtDataDto, data: UpdateLibraryDto) {
+    const affectedCount = await this.libraryEntityRepository.update(
+      { data },
+      { where: { id: data.id } },
+    );
+    if (!affectedCount || affectedCount.length < 0) {
+      throw new NotFoundException('Game not found');
+    }
+    return this.libraryEntityRepository.findByPk(data.id);
+  }
+
+  async delete(id: string, userData: UserJwtDataDto): Promise<void> {
+    const dataValues = await this.libraryEntityRepository.findByPk(id);
+    if (!dataValues) {
+      throw new NotFoundException('Record not found');
+    }
+
+    if (userData.sub !== UserProfileType.ADMIN) {
+      if (dataValues.userId !== userData.sub) {
+        throw new ForbiddenException(
+          'Another user created this record, you cannot delete this',
+        );
+      }
+    }
+
+    await dataValues.destroy();
+    return;
+  }
+}

@@ -6,5 +6,6 @@ import { GameEntityProviders } from './enitity/game.entity.providers';
 @Module({
   controllers: [GameController],
   providers: [GameService, ...GameEntityProviders],
+  exports: [GameService],
 })
 export class GameModule {}

@@ -49,4 +49,8 @@ export class GameService {
     }
     await this.gameEntityRepository.destroy({ where: { id } });
   }
+
+  async checkGameExists(id: string): Promise<boolean> {
+    return !!(await this.gameEntityRepository.findByPk(id));
+  }
 }
