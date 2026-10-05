@@ -18,7 +18,7 @@ import { GameEntityDto } from './dto/game.entity.dto';
 import { UpdateGameEntityDto } from './dto/update_game.entity.dto';
 
 @Controller('game')
-export class GameController {
+export class GameRestController {
   constructor(private readonly gameService: GameService) {}
 
   @Get(':id')
