@@ -6,6 +6,7 @@ import { ConfigService, ConfigType } from '@nestjs/config';
 import postgresConfig from './config/postgres.config';
 import appConfig from './config/app.config';
 import { postgresTestConnection } from './modules/postgres/postgres.test.connection';
+import { join } from 'node:path';
 
 async function bootstrap() {
   const httpApp = await NestFactory.create(AppModule);
@@ -30,6 +31,12 @@ async function bootstrap() {
   if (!postgresConf || !appConf) {
     throw new Error('Missing configuration values');
   }
+
+  const httpAdapter = httpApp.getHttpAdapter();
+  const expressApp = httpAdapter.getInstance();
+
+  expressApp.setBaseViewsDir(join(process.cwd(), 'views'));
+  expressApp.setViewEngine('hbs');
 
   // httpApp.enableCors({
   //   origin: 'http://frontend-dev:5011',

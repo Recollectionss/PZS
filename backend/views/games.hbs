@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{title}}</title>
+</head>
+<body>
+<header>
+    <h1>{{title}}</h1>
+    <p>Browse our collection of games.</p>
+</header>
+
+<main>
+    {{#if games.length}}
+        {{#each games}}
+            <article>
+                <h2>{{title}}</h2>
+                <p>{{description}}</p>
+                <p>Release date: {{releaseDate}}</p>
+            </article>
+        {{/each}}
+    {{else}}
+        <p>No games available yet.</p>
+    {{/if}}
+</main>
+</body>
+</html>
