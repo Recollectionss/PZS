@@ -16,9 +16,8 @@ import { Roles } from '../../shared/decorators/roles/roles.decorator';
 import { UserProfileType } from '../../shared/constants/constants';
 import { UserJwtDataDto } from '../../shared/dto/user-jwt-data.dto';
 import { UserData } from '../../shared/decorators/user-data.decorator';
-import { LibraryDto } from './dto/library.dto';
 import { UpdateLibraryDto } from './dto/update_library.dto';
-import {CreateLibraryDto} from "./dto/create_library.dto";
+import { CreateLibraryDto } from './dto/create_library.dto';
 
 @Controller('library')
 export class LibraryController {

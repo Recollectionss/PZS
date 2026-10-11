@@ -1,4 +1,4 @@
-import { BadRequestException, HttpStatus, Injectable } from '@nestjs/common';
+import {BadRequestException, HttpStatus, Inject, Injectable} from '@nestjs/common';
 import { UserAuthDto } from './dto/user_auth.dto';
 import { UserService } from '../user/user.service';
 import { JwtAuthService } from './jwt/jwt_auth.service';
@@ -16,6 +16,7 @@ export class AuthService {
     private readonly userService: UserService,
     private readonly jwtAuthService: JwtAuthService,
     private readonly hashingService: HashingService,
+    @Inject(jwtConfig.KEY)
     private readonly jwtConf: ConfigType<typeof jwtConfig>,
     private readonly jwtService: JwtService,
   ) {}

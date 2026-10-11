@@ -5,13 +5,14 @@ import { UserModule } from '../user/user.module';
 import { BcryptService } from './hashing/bcrypt/bcrypt.service';
 import { HashingService } from './hashing/hashing.service';
 import { JwtAuthService } from './jwt/jwt_auth.service';
-import path from 'node:path';
-import fs from 'node:fs';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule, ConfigType } from '@nestjs/config';
 import appConfig from '../../config/app.config';
 import jwtConfig from '../../config/jwt.config';
 import { KEYS } from '../../shared/constants/constants';
+import { JwtStrategy } from './strategy/jwt.strategy';
 
 @Module({
   controllers: [AuthController],
@@ -19,8 +20,12 @@ import { KEYS } from '../../shared/constants/constants';
     AuthService,
     { provide: HashingService, useClass: BcryptService },
     JwtAuthService,
+    JwtStrategy,
   ],
   imports: [
+    ConfigModule.forRoot({
+      load: [jwtConfig, appConfig],
+    }),
     UserModule,
     JwtModule.registerAsync({
       imports: [
@@ -35,12 +40,12 @@ import { KEYS } from '../../shared/constants/constants';
         const env = appConf.node_env;
         const privateKeyPath = path.join(
           __dirname,
-          `../config/key/${KEYS[env].private_key}`,
+          `../../config/keys/${KEYS[env].private_key}`,
         );
 
         const publicKeyPath = path.join(
           __dirname,
-          `../../../shared/public-key/${KEYS[env].public_key}`,
+          `../../config/keys/${KEYS[env].public_key}`,
         );
 
         return {

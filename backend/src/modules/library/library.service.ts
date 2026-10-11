@@ -61,7 +61,7 @@ export class LibraryService {
   async update(userData: UserJwtDataDto, data: UpdateLibraryDto) {
     const affectedCount = await this.libraryEntityRepository.update(
       { data },
-      { where: { id: data.id } },
+      { where: { id: data.id, userId: userData.sub } },
     );
     if (!affectedCount || affectedCount.length < 0) {
       throw new NotFoundException('Game not found');

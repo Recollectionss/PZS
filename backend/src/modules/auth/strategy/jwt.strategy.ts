@@ -25,7 +25,7 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
       secretOrKey: fs.readFileSync(
         path.join(
           __dirname,
-          `../../../../shared/public-key/${KEYS[appConf.node_env].public_key}`,
+          `../../../config/keys/${KEYS[appConf.node_env].private_key}`,
         ),
       ),
       algorithms: ['RS256'],

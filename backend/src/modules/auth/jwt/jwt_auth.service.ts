@@ -27,7 +27,7 @@ export class JwtAuthService {
     this.privateKey = fs.readFileSync(
       path.join(
         __dirname,
-        `../../config/key/${KEYS[this.appConf.node_env].private_key}`,
+        `../../../config/keys/${KEYS[this.appConf.node_env].private_key}`,
       ),
     );
   }
