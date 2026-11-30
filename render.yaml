@@ -1,0 +1,84 @@
+# Render Blueprint: New + > Blueprint, pick this repository.
+# Values marked `sync: false` are asked for in the dashboard (see docs/deployment.md).
+databases:
+  - name: web-labs-db
+    databaseName: main
+    user: app
+    plan: free
+    region: frankfurt
+
+services:
+  - type: web
+    name: web-labs-backend
+    runtime: docker
+    region: frankfurt
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/game?limit=1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: POSTGRES_HOST
+        fromDatabase:
+          name: web-labs-db
+          property: host
+      - key: POSTGRES_PORT
+        fromDatabase:
+          name: web-labs-db
+          property: port
+      - key: POSTGRES_DB
+        fromDatabase:
+          name: web-labs-db
+          property: database
+      - key: POSTGRES_USER
+        fromDatabase:
+          name: web-labs-db
+          property: user
+      - key: POSTGRES_PASSWORD
+        fromDatabase:
+          name: web-labs-db
+          property: password
+      - key: JWT_TOKEN_ISSUER
+        value: web-labs
+      - key: JWT_ACCESS_TOKEN_TTL
+        value: "3600"
+      - key: JWT_REFRESH_TOKEN_TTL
+        value: "604800"
+      - key: JWT_PRIVATE_KEY
+        sync: false
+      - key: JWT_PUBLIC_KEY
+        sync: false
+      # the frontend lives on another *.onrender.com host, which is a different site:
+      # the refresh cookie must be SameSite=None + Secure (Render serves HTTPS)
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COOKIE_SAMESITE
+        value: none
+      - key: FRONTEND_ORIGIN
+        sync: false
+      - key: RUN_SEED
+        value: "true"
+      - key: ADMIN_EMAIL
+        value: admin@library.com
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_SECRET
+        sync: false
+      - key: GOOGLE_CALLBACK_URL
+        sync: false
+
+  - type: web
+    name: web-labs-frontend
+    runtime: docker
+    region: frankfurt
+    plan: free
+    dockerfilePath: ./frontend/Dockerfile
+    dockerContext: ./frontend
+    envVars:
+      # public address of the API, e.g. https://web-labs-backend.onrender.com/api
+      # (build-time: Render passes it to the Dockerfile as a build arg)
+      - key: NEXT_PUBLIC_API_URL
+        sync: false

@@ -147,8 +147,8 @@ export class AuthService {
   private cookieOptions() {
     return {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict' as const,
+      secure: this.appConf.cookie_secure,
+      sameSite: this.appConf.cookie_same_site,
     };
   }
 

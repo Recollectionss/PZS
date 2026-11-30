@@ -1,0 +1,123 @@
+name: CD
+
+# Runs after CI succeeded on main: publishes the Docker images to GHCR and deploys them.
+#
+# Needed in the repository settings (all deploy steps are skipped when not configured):
+#   Variables: NEXT_PUBLIC_API_URL  public address of the API, e.g. http://<vps-ip>:5010/api
+#              VPS_HOST, VPS_USER   enable the VPS deploy
+#   Secrets:   VPS_SSH_KEY          private SSH key of VPS_USER
+#              RENDER_BACKEND_DEPLOY_HOOK, RENDER_FRONTEND_DEPLOY_HOOK   optional Render deploy hooks
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  publish:
+    name: Publish images to GHCR
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    outputs:
+      backend_image: ${{ steps.names.outputs.backend }}
+      frontend_image: ${{ steps.names.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Image names (registry paths must be lowercase)
+        id: names
+        run: |
+          repo="${GITHUB_REPOSITORY,,}"
+          sha="${{ github.event.workflow_run.head_sha || github.sha }}"
+          echo "backend=${REGISTRY}/${repo}/backend:${sha}" >> "$GITHUB_OUTPUT"
+          echo "frontend=${REGISTRY}/${repo}/frontend:${sha}" >> "$GITHUB_OUTPUT"
+          echo "backend_latest=${REGISTRY}/${repo}/backend:latest" >> "$GITHUB_OUTPUT"
+          echo "frontend_latest=${REGISTRY}/${repo}/frontend:latest" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          push: true
+          tags: |
+            ${{ steps.names.outputs.backend }}
+            ${{ steps.names.outputs.backend_latest }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,scope=backend,mode=max
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          push: true
+          build-args: |
+            NEXT_PUBLIC_API_URL=${{ vars.NEXT_PUBLIC_API_URL || 'http://localhost:5010/api' }}
+          tags: |
+            ${{ steps.names.outputs.frontend }}
+            ${{ steps.names.outputs.frontend_latest }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,scope=frontend,mode=max
+
+  deploy-vps:
+    name: Deploy to VPS (docker compose over SSH)
+    needs: publish
+    if: vars.VPS_HOST != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Configure SSH
+        run: |
+          install -m 700 -d ~/.ssh
+          echo "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "${{ vars.VPS_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Upload the compose file
+        run: |
+          ssh -i ~/.ssh/id_deploy "${{ vars.VPS_USER }}@${{ vars.VPS_HOST }}" "mkdir -p ~/web-labs"
+          scp -i ~/.ssh/id_deploy Docker-compose.yml "${{ vars.VPS_USER }}@${{ vars.VPS_HOST }}:~/web-labs/Docker-compose.yml"
+
+      - name: Pull the new images and restart
+        # ~/web-labs/.env.prod must already exist on the server (see docs/deployment.md)
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | ssh -i ~/.ssh/id_deploy "${{ vars.VPS_USER }}@${{ vars.VPS_HOST }}" \
+            "docker login ghcr.io -u '${{ github.actor }}' --password-stdin \
+             && cd ~/web-labs \
+             && BACKEND_IMAGE='${{ needs.publish.outputs.backend_image }}' \
+                FRONTEND_IMAGE='${{ needs.publish.outputs.frontend_image }}' \
+                docker compose --env-file .env.prod -f Docker-compose.yml up -d --pull always --no-build \
+             && docker image prune -f"
+
+  deploy-render:
+    name: Trigger Render deploy hooks
+    needs: publish
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call the hooks that are configured
+        env:
+          BACKEND_HOOK: ${{ secrets.RENDER_BACKEND_DEPLOY_HOOK }}
+          FRONTEND_HOOK: ${{ secrets.RENDER_FRONTEND_DEPLOY_HOOK }}
+        run: |
+          # Render also auto-deploys from GitHub; the hooks are only needed when auto-deploy is off
+          for hook in "$BACKEND_HOOK" "$FRONTEND_HOOK"; do
+            if [ -n "$hook" ]; then curl -fsS -X POST "$hook" > /dev/null && echo "hook called"; fi
+          done
+          echo "done"

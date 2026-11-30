@@ -7,16 +7,14 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigType } from '@nestjs/config';
-import * as fs from 'node:fs';
-import * as path from 'node:path';
 import jwtConfig from '../../../config/jwt.config';
 import appConfig from '../../../config/app.config';
-import { getKeys } from '../../../shared/constants/constants';
+import { loadPrivateKey } from '../../../shared/keys';
 import { UserJwtDataDto } from '../../../shared/dto/user-jwt-data.dto';
 
 @Injectable()
 export class JwtAuthService {
-  private readonly privateKey: Buffer;
+  private readonly privateKey: string;
   constructor(
     private jwtService: JwtService,
     @Inject(jwtConfig.KEY)
@@ -24,12 +22,7 @@ export class JwtAuthService {
     @Inject(appConfig.KEY)
     private readonly appConf: ConfigType<typeof appConfig>,
   ) {
-    this.privateKey = fs.readFileSync(
-      path.join(
-        __dirname,
-        `../../../config/keys/${getKeys(this.appConf.node_env).private_key}`,
-      ),
-    );
+    this.privateKey = loadPrivateKey(this.appConf.node_env);
   }
 
   generateTokens(payload: UserJwtDataDto) {

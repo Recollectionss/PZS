@@ -3,3 +3,6 @@
 /backend/src/config/keys/private.pem
 /backend/src/config/keys/public.pem
 /backend/dist/
+
+# production env
+.env.prod

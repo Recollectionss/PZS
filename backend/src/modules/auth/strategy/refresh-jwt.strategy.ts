@@ -1,13 +1,11 @@
 import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
-import * as fs from 'node:fs';
-import * as path from 'node:path';
 import { JwtPayload } from './jwt.strategy';
 import { Request } from 'express';
 import { ConfigType } from '@nestjs/config';
 import appConfig from '../../../config/app.config';
-import { getKeys } from '../../../shared/constants/constants';
+import { loadPublicKey } from '../../../shared/keys';
 
 @Injectable()
 export class RefreshJwtStrategy extends PassportStrategy(
@@ -23,12 +21,7 @@ export class RefreshJwtStrategy extends PassportStrategy(
         (req: Request) => req?.cookies?.refreshToken,
       ]),
       ignoreExpiration: false,
-      secretOrKey: fs.readFileSync(
-        path.join(
-          __dirname,
-          `../../../config/keys/${getKeys(appConf.node_env).public_key}`,
-        ),
-      ),
+      secretOrKey: loadPublicKey(appConf.node_env),
       algorithms: ['RS256'],
       passReqToCallback: true,
     });
