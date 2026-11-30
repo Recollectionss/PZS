@@ -6,5 +6,5 @@ export default registerAs('googleOauth', () => ({
   secret: process.env.GOOGLE_SECRET || 'not-configured',
   callback_url:
     process.env.GOOGLE_CALLBACK_URL ||
-    'http://localhost:5010/auth/google/callback',
+    'http://localhost:5010/api/auth/google/callback',
 }));

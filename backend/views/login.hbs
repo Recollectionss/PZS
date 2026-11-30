@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{title}}</title>
+    <style>
+        body { font-family: system-ui, sans-serif; margin: 0; background: #f5f7fa; color: #1f2933; }
+        .card { max-width: 380px; margin: 64px auto; background: #fff; padding: 32px; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.08); }
+        h1 { margin-top: 0; font-size: 1.5rem; }
+        .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+        .tabs button { flex: 1; padding: 8px; border: 0; background: #e4e7eb; border-radius: 6px; cursor: pointer; }
+        .tabs button.active { background: #3b5bdb; color: #fff; }
+        label { display: block; margin: 12px 0 4px; font-size: .9rem; }
+        input { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #cbd2d9; border-radius: 6px; }
+        .submit, .google { display: block; width: 100%; box-sizing: border-box; margin-top: 20px; padding: 12px; border-radius: 6px; border: 0; font-weight: 600; text-align: center; text-decoration: none; cursor: pointer; }
+        .submit { background: #3b5bdb; color: #fff; }
+        .google { background: #fff; color: #1f2933; border: 1px solid #cbd2d9; margin-top: 12px; }
+        .error { color: #c92a2a; margin-top: 12px; min-height: 1.2em; font-size: .9rem; }
+        .or { text-align: center; color: #7b8794; margin-top: 16px; font-size: .85rem; }
+        a.back { display: block; text-align: center; margin-top: 16px; color: #3b5bdb; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h1>Game Library</h1>
+    <div class="tabs">
+        <button type="button" id="tab-in" class="active">Вхід</button>
+        <button type="button" id="tab-up">Реєстрація</button>
+    </div>
+    <form id="form">
+        <label for="email">Email</label>
+        <input id="email" type="email" required autocomplete="email">
+        <label for="password">Пароль</label>
+        <input id="password" type="password" required minlength="6" maxlength="20" autocomplete="current-password">
+        <button class="submit" id="submit" type="submit">Увійти</button>
+        <div class="error" id="error"></div>
+    </form>
+    <div class="or">або</div>
+    <a class="google" href="/api/auth/google/login">Увійти через Google</a>
+    <a class="back" href="/">На головну</a>
+</div>
+<script>
+    let mode = 'sign-in';
+    const $ = (id) => document.getElementById(id);
+    function setMode(m) {
+        mode = m;
+        $('tab-in').classList.toggle('active', m === 'sign-in');
+        $('tab-up').classList.toggle('active', m === 'sign-up');
+        $('submit').textContent = m === 'sign-in' ? 'Увійти' : 'Зареєструватися';
+        $('error').textContent = '';
+    }
+    $('tab-in').onclick = () => setMode('sign-in');
+    $('tab-up').onclick = () => setMode('sign-up');
+    $('form').onsubmit = async (e) => {
+        e.preventDefault();
+        const res = await fetch('/api/auth/' + mode, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: $('email').value, password: $('password').value }),
+        });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            const m = body.message;
+            $('error').textContent = Array.isArray(m) ? m.join('. ') : (m || 'Помилка');
+            return;
+        }
+        localStorage.setItem('accessToken', body.accessToken);
+        window.location.href = '/games';
+    };
+</script>
+</body>
+</html>

@@ -6,7 +6,7 @@ import {
   Query,
   Res,
 } from '@nestjs/common';
-import { GameService } from './game.service';
+import { GameService } from '../game/game.service';
 import { Response } from 'express';
 
 @Controller('games')

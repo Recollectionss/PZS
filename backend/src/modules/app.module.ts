@@ -5,6 +5,7 @@ import { PostgresModule } from './postgres/postgres.module';
 import { UserModule } from './user/user.module';
 import { GameModule } from './game/game.module';
 import { LibraryModule } from './library/library.module';
+import { WebModule } from './web/web.module';
 import appConfig from '../config/app.config';
 import jwtConfig from '../config/jwt.config';
 import postgresConfig from '../config/postgres.config';
@@ -21,6 +22,7 @@ import googleOauthConfig from '../config/google-oauth.config';
     UserModule,
     GameModule,
     LibraryModule,
+    WebModule,
   ],
   controllers: [],
   providers: [],
