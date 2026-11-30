@@ -19,6 +19,7 @@ async function bootstrap() {
       { path: '/', method: RequestMethod.GET },
       { path: 'games', method: RequestMethod.GET },
       { path: 'auth/login', method: RequestMethod.GET },
+      { path: 'cabinet', method: RequestMethod.GET },
     ],
   });
   httpApp.useGlobalPipes(

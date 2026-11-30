@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{title}}</title>
+    <style>
+        body { font-family: system-ui, sans-serif; margin: 0; background: #f5f7fa; color: #1f2933; }
+        header { background: #fff; padding: 16px 32px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+        header nav a, header nav button { margin-left: 16px; color: #3b5bdb; text-decoration: none; background: none; border: 0; font: inherit; cursor: pointer; }
+        main { max-width: 800px; margin: 32px auto; padding: 0 16px; }
+        h1, h2 { margin: 0 0 16px; }
+        .card { background: #fff; border-radius: 10px; padding: 16px 20px; margin-bottom: 12px; box-shadow: 0 1px 6px rgba(0,0,0,.06); display: flex; justify-content: space-between; gap: 16px; align-items: center; }
+        .card h3 { margin: 0 0 4px; }
+        .card p { margin: 0; color: #52606d; font-size: .9rem; }
+        .controls { display: flex; gap: 8px; align-items: center; }
+        select, button.btn { padding: 8px 12px; border-radius: 6px; border: 1px solid #cbd2d9; background: #fff; font: inherit; }
+        button.primary { background: #3b5bdb; color: #fff; border-color: #3b5bdb; cursor: pointer; }
+        button.danger { color: #c92a2a; cursor: pointer; }
+        .add { background: #fff; padding: 16px 20px; border-radius: 10px; margin-bottom: 32px; display: flex; gap: 8px; flex-wrap: wrap; box-shadow: 0 1px 6px rgba(0,0,0,.06); }
+        .add select { flex: 1; min-width: 180px; }
+        .msg { color: #c92a2a; min-height: 1.2em; margin-bottom: 8px; }
+        .empty { color: #7b8794; }
+    </style>
+</head>
+<body>
+<header>
+    <strong id="who">Особистий кабінет</strong>
+    <nav>
+        <a href="/">Головна</a>
+        <a href="/games">Каталог ігор</a>
+        <button type="button" id="logout">Вийти</button>
+    </nav>
+</header>
+<main>
+    <h1>Мої ігри</h1>
+    <div class="add">
+        <select id="game-select"></select>
+        <select id="status-select"></select>
+        <button class="btn primary" id="add-btn" type="button">Додати до бібліотеки</button>
+    </div>
+    <div class="msg" id="msg"></div>
+    <div id="list"></div>
+</main>
+<script>
+    const STATUSES = { PLANNED: 'Заплановано', PLAYING: 'Граю', COMPLETED: 'Пройдено', ABANDONED: 'Закинуто' };
+    const $ = (id) => document.getElementById(id);
+    const el = (tag, props = {}, ...children) => {
+        const n = Object.assign(document.createElement(tag), props);
+        children.forEach((c) => n.append(c));
+        return n;
+    };
+    const toLogin = () => { localStorage.removeItem('accessToken'); window.location.href = '/auth/login'; };
+
+    async function api(path, options = {}, retry = true) {
+        const res = await fetch('/api' + path, {
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: 'Bearer ' + localStorage.getItem('accessToken'),
+            },
+        });
+        if (res.status === 401 && retry) {
+            const r = await fetch('/api/auth/refresh', { method: 'PUT' });
+            if (!r.ok) return toLogin();
+            localStorage.setItem('accessToken', (await r.json()).accessToken);
+            return api(path, options, false);
+        }
+        if (res.status === 401) return toLogin();
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            const m = body.message;
+            throw new Error(Array.isArray(m) ? m.join('. ') : m || 'Помилка');
+        }
+        return body;
+    }
+
+    function fill(select, entries) {
+        select.replaceChildren(...entries.map(([v, t]) => el('option', { value: v, textContent: t })));
+    }
+
+    async function load() {
+        $('msg').textContent = '';
+        try {
+            const records = await api('/library?limit=100');
+            const list = $('list');
+            if (!records || !records.length) {
+                list.replaceChildren(el('p', { className: 'empty', textContent: 'У бібліотеці поки немає ігор.' }));
+                return;
+            }
+            list.replaceChildren(...records.map((r) => {
+                const sel = el('select');
+                fill(sel, Object.entries(STATUSES));
+                sel.value = r.status;
+                sel.onchange = () => act(() => api('/library', { method: 'PATCH', body: JSON.stringify({ id: r.id, gameId: r.gameId, status: sel.value }) }));
+                const del = el('button', { className: 'btn danger', type: 'button', textContent: 'Видалити' });
+                del.onclick = () => act(() => api('/library/' + r.id, { method: 'DELETE' }));
+                return el('div', { className: 'card' },
+                    el('div', {}, el('h3', { textContent: r.game ? r.game.title : r.gameId }), el('p', { textContent: r.game && r.game.description ? r.game.description : '' })),
+                    el('div', { className: 'controls' }, sel, del));
+            }));
+        } catch (e) { $('msg').textContent = e.message; }
+    }
+
+    async function act(fn) {
+        try { await fn(); } catch (e) { $('msg').textContent = e.message; return; }
+        load();
+    }
+
+    async function init() {
+        if (!localStorage.getItem('accessToken')) return toLogin();
+        fill($('status-select'), Object.entries(STATUSES));
+        try {
+            const me = await api('/user/me');
+            if (me) $('who').textContent = me.email;
+            const games = await fetch('/api/game?limit=100').then((r) => r.json());
+            fill($('game-select'), games.map((g) => [g.id, g.title]));
+        } catch (e) { $('msg').textContent = e.message; }
+        $('add-btn').onclick = () => act(() => api('/library', { method: 'POST', body: JSON.stringify({ gameId: $('game-select').value, status: $('status-select').value }) }));
+        $('logout').onclick = async () => { await fetch('/api/auth/logout', { method: 'PATCH' }); toLogin(); };
+        load();
+    }
+    init();
+</script>
+</body>
+</html>

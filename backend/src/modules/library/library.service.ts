@@ -10,6 +10,7 @@ import {
   UserProfileType,
 } from '../../shared/constants/constants';
 import { LibraryEntity } from './entity/library.entity';
+import { GameEntity } from '../game/enitity/game.entity';
 import { UserJwtDataDto } from '../../shared/dto/user-jwt-data.dto';
 import { LibraryDto } from './dto/library.dto';
 import { UpdateLibraryDto } from './dto/update_library.dto';
@@ -32,6 +33,8 @@ export class LibraryService {
       limit,
       offset,
       where: { userId: userData.sub },
+      include: [GameEntity],
+      order: [['createdAt', 'DESC']],
     });
   }
 
