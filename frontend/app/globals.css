@@ -3,11 +3,25 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  --primary: #3b5bdb;
+  --primary-foreground: #ffffff;
+  --muted: #f1f3f5;
+  --muted-foreground: #52606d;
+  --accent: #eef1ff;
+  --border: #d9dee5;
+  --ring: #3b5bdb;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -16,6 +30,13 @@
   :root {
     --background: #0a0a0a;
     --foreground: #ededed;
+    --primary: #748ffc;
+    --primary-foreground: #0a0a0a;
+    --muted: #1c1f24;
+    --muted-foreground: #9aa5b1;
+    --accent: #1c2030;
+    --border: #2d333b;
+    --ring: #748ffc;
   }
 }
 
@@ -23,4 +44,10 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
 }
