@@ -12,7 +12,7 @@ export function IsPasswordDecorator(): PropertyDecorator {
     IsString(),
     IsNotEmpty({ message: 'Password is required' }),
     MinLength(6, {
-      message: 'Password must be at least 10 characters long',
+      message: 'Password must be at least 6 characters long',
     }),
     MaxLength(20, {
       message: 'Password must not exceed 20 characters',

@@ -25,6 +25,8 @@ export class LibraryService {
   ) {}
 
   async get(page: number, limit: number, userData: UserJwtDataDto) {
+    page = Math.max(1, page);
+    limit = Math.min(Math.max(1, limit), 100);
     const offset = (page - 1) * limit;
     return await this.libraryEntityRepository.findAll({
       limit,
@@ -59,12 +61,15 @@ export class LibraryService {
   }
 
   async update(userData: UserJwtDataDto, data: UpdateLibraryDto) {
-    const affectedCount = await this.libraryEntityRepository.update(
-      { data },
+    if (!(await this.gameService.checkGameExists(data.gameId))) {
+      throw new NotFoundException('Game not found');
+    }
+    const [affectedCount] = await this.libraryEntityRepository.update(
+      { gameId: data.gameId, status: data.status },
       { where: { id: data.id, userId: userData.sub } },
     );
-    if (!affectedCount || affectedCount.length < 0) {
-      throw new NotFoundException('Game not found');
+    if (!affectedCount) {
+      throw new NotFoundException('Record not found');
     }
     return this.libraryEntityRepository.findByPk(data.id);
   }
@@ -75,7 +80,7 @@ export class LibraryService {
       throw new NotFoundException('Record not found');
     }
 
-    if (userData.sub !== UserProfileType.ADMIN) {
+    if (userData.userType !== UserProfileType.ADMIN) {
       if (dataValues.userId !== userData.sub) {
         throw new ForbiddenException(
           'Another user created this record, you cannot delete this',

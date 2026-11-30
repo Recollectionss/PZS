@@ -1,9 +1,12 @@
 import {
   Body,
   Controller,
+  DefaultValuePipe,
   Delete,
   Get,
   Param,
+  ParseIntPipe,
+  ParseUUIDPipe,
   Patch,
   Post,
   Query,
@@ -24,18 +27,18 @@ export class LibraryController {
   constructor(private readonly libraryService: LibraryService) {}
 
   @UseGuards(JwtGuard, RolesGuard)
-  @Roles(UserProfileType.USER)
+  @Roles(UserProfileType.USER, UserProfileType.ADMIN)
   @Get()
   async get(
-    @Query('page') page: number = 1,
-    @Query('limit') limit: number = 10,
+    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
+    @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
     @UserData() userData: UserJwtDataDto,
   ) {
     return this.libraryService.get(page, limit, userData);
   }
 
   @UseGuards(JwtGuard, RolesGuard)
-  @Roles(UserProfileType.USER)
+  @Roles(UserProfileType.USER, UserProfileType.ADMIN)
   @Post()
   async addRecord(
     @UserData() userData: UserJwtDataDto,
@@ -45,7 +48,7 @@ export class LibraryController {
   }
 
   @UseGuards(JwtGuard, RolesGuard)
-  @Roles(UserProfileType.USER)
+  @Roles(UserProfileType.USER, UserProfileType.ADMIN)
   @Patch()
   async update(
     @UserData() userData: UserJwtDataDto,
@@ -55,9 +58,12 @@ export class LibraryController {
   }
 
   @UseGuards(JwtGuard, RolesGuard)
-  @Roles(UserProfileType.USER)
+  @Roles(UserProfileType.USER, UserProfileType.ADMIN)
   @Delete(':id')
-  async delete(@Param('id') id: string, @UserData() userData: UserJwtDataDto) {
+  async delete(
+    @Param('id', ParseUUIDPipe) id: string,
+    @UserData() userData: UserJwtDataDto,
+  ) {
     return this.libraryService.delete(id, userData);
   }
 }

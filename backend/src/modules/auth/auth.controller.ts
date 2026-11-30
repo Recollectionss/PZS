@@ -13,8 +13,8 @@ import { AuthService } from './auth.service';
 import { RefreshToken } from './decorators/refresh-token.decorator';
 import { UserAuthDto } from './dto/user_auth.dto';
 import { Request, Response } from 'express';
-import {AuthGuard} from "@nestjs/passport";
-import {GoogleOauthGuard} from "./guards/google-oauth/google-oauth.guard";
+import { AuthGuard } from '@nestjs/passport';
+import { GoogleOauthGuard } from './guards/google-oauth/google-oauth.guard';
 
 @Controller('auth')
 export class AuthController {

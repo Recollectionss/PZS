@@ -8,11 +8,13 @@ import { JwtAuthService } from './jwt/jwt_auth.service';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { JwtModule } from '@nestjs/jwt';
-import { ConfigModule, ConfigType } from '@nestjs/config';
+import { ConfigType } from '@nestjs/config';
 import appConfig from '../../config/app.config';
 import jwtConfig from '../../config/jwt.config';
-import { KEYS } from '../../shared/constants/constants';
+import { getKeys } from '../../shared/constants/constants';
 import { JwtStrategy } from './strategy/jwt.strategy';
+import { RefreshJwtStrategy } from './strategy/refresh-jwt.strategy';
+import { GoogleStrategy } from './strategy/google.strategy';
 
 @Module({
   controllers: [AuthController],
@@ -21,17 +23,12 @@ import { JwtStrategy } from './strategy/jwt.strategy';
     { provide: HashingService, useClass: BcryptService },
     JwtAuthService,
     JwtStrategy,
+    RefreshJwtStrategy,
+    GoogleStrategy,
   ],
   imports: [
-    ConfigModule.forRoot({
-      load: [jwtConfig, appConfig],
-    }),
     UserModule,
     JwtModule.registerAsync({
-      imports: [
-        ConfigModule.forFeature(appConfig),
-        ConfigModule.forFeature(jwtConfig),
-      ],
       inject: [jwtConfig.KEY, appConfig.KEY],
       useFactory: (
         jwtConf: ConfigType<typeof jwtConfig>,
@@ -40,12 +37,12 @@ import { JwtStrategy } from './strategy/jwt.strategy';
         const env = appConf.node_env;
         const privateKeyPath = path.join(
           __dirname,
-          `../../config/keys/${KEYS[env].private_key}`,
+          `../../config/keys/${getKeys(env).private_key}`,
         );
 
         const publicKeyPath = path.join(
           __dirname,
-          `../../config/keys/${KEYS[env].public_key}`,
+          `../../config/keys/${getKeys(env).public_key}`,
         );
 
         return {

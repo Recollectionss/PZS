@@ -1,9 +1,12 @@
 import {
   Body,
   Controller,
+  DefaultValuePipe,
   Delete,
   Get,
   Param,
+  ParseIntPipe,
+  ParseUUIDPipe,
   Post,
   Put,
   Query,
@@ -22,14 +25,14 @@ export class GameRestController {
   constructor(private readonly gameService: GameService) {}
 
   @Get(':id')
-  async getOne(@Param('id') id: number) {
+  async getOne(@Param('id', ParseUUIDPipe) id: string) {
     return this.gameService.getOne(id);
   }
 
   @Get()
   async getMany(
-    @Query('page') page: number = 1,
-    @Query('limit') limit: number = 10,
+    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
+    @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
   ) {
     return this.gameService.getMany(page, limit);
   }
@@ -44,14 +47,17 @@ export class GameRestController {
   @UseGuards(JwtGuard, RolesGuard)
   @Roles(UserProfileType.ADMIN)
   @Put(':id')
-  async update(@Param('id') id: string, @Body() data: UpdateGameEntityDto) {
+  async update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() data: UpdateGameEntityDto,
+  ) {
     return this.gameService.update(id, data);
   }
 
   @UseGuards(JwtGuard, RolesGuard)
   @Roles(UserProfileType.ADMIN)
   @Delete(':id')
-  async delete(@Param('id') id: string) {
+  async delete(@Param('id', ParseUUIDPipe) id: string) {
     return this.gameService.delete(id);
   }
 }

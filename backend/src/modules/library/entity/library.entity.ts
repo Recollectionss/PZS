@@ -15,6 +15,7 @@ export class LibraryEntity extends Model {
   @Column({
     type: DataType.UUID,
     defaultValue: DataType.UUIDV4,
+    primaryKey: true,
     unique: true,
     allowNull: false,
   })

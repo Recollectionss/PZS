@@ -26,9 +26,13 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
     profile: any,
     done: VerifyCallback,
   ) {
+    const email = profile.emails?.[0]?.value;
+    if (!email) {
+      return done(new Error('Google account has no email'), false);
+    }
     const user = await this.authService.validateOAuthUser({
-      email: profile.emails[0]?.value,
-      password: '',
+      email,
+      googleId: profile.id,
     });
     done(null, user);
   }

@@ -7,7 +7,9 @@ describe('LibraryController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [LibraryController],
-    }).compile();
+    })
+      .useMocker(() => ({}))
+      .compile();
 
     controller = module.get<LibraryController>(LibraryController);
   });

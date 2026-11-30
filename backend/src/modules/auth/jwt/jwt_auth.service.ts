@@ -11,7 +11,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import jwtConfig from '../../../config/jwt.config';
 import appConfig from '../../../config/app.config';
-import { KEYS } from '../../../shared/constants/constants';
+import { getKeys } from '../../../shared/constants/constants';
 import { UserJwtDataDto } from '../../../shared/dto/user-jwt-data.dto';
 
 @Injectable()
@@ -27,7 +27,7 @@ export class JwtAuthService {
     this.privateKey = fs.readFileSync(
       path.join(
         __dirname,
-        `../../../config/keys/${KEYS[this.appConf.node_env].private_key}`,
+        `../../../config/keys/${getKeys(this.appConf.node_env).private_key}`,
       ),
     );
   }

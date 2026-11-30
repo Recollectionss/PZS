@@ -1,16 +1,21 @@
 import { NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './modules/app.module';
 import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { ConfigService, ConfigType } from '@nestjs/config';
-import postgresConfig from './config/postgres.config';
+import * as cookieParser from 'cookie-parser';
 import appConfig from './config/app.config';
 import { postgresTestConnection } from './modules/postgres/postgres.test.connection';
 import { join } from 'node:path';
+import { SEQUELIZE } from './shared/constants/constants';
 
 async function bootstrap() {
-  const httpApp = await NestFactory.create(AppModule);
-  httpApp.useGlobalPipes(new ValidationPipe());
+  const httpApp = await NestFactory.create<NestExpressApplication>(AppModule);
+  httpApp.use(cookieParser());
+  httpApp.useGlobalPipes(
+    new ValidationPipe({ transform: true, whitelist: true }),
+  );
 
   const config = new DocumentBuilder()
     .setTitle('web-labs-backend-dev')
@@ -23,20 +28,14 @@ async function bootstrap() {
   SwaggerModule.setup('api', httpApp, document);
 
   const configService = httpApp.get(ConfigService);
-
-  const postgresConf: ConfigType<typeof postgresConfig> =
-    configService.get('postgres');
   const appConf: ConfigType<typeof appConfig> = configService.get('app');
 
-  if (!postgresConf || !appConf) {
+  if (!appConf) {
     throw new Error('Missing configuration values');
   }
 
-  const httpAdapter = httpApp.getHttpAdapter();
-  const expressApp = httpAdapter.getInstance();
-
-  expressApp.setBaseViewsDir(join(process.cwd(), 'views'));
-  expressApp.setViewEngine('hbs');
+  httpApp.setBaseViewsDir(join(process.cwd(), 'views'));
+  httpApp.setViewEngine('hbs');
 
   // httpApp.enableCors({
   //   origin: 'http://frontend-dev:5011',
@@ -51,6 +50,6 @@ async function bootstrap() {
     console.log(`Server running on port ${appConf.http_port}`),
   );
 
-  await postgresTestConnection(postgresConf, appConf);
+  await postgresTestConnection(httpApp.get(SEQUELIZE));
 }
 bootstrap();

@@ -7,7 +7,7 @@ import { JwtPayload } from './jwt.strategy';
 import { Request } from 'express';
 import { ConfigType } from '@nestjs/config';
 import appConfig from '../../../config/app.config';
-import { KEYS } from '../../../shared/constants/constants';
+import { getKeys } from '../../../shared/constants/constants';
 
 @Injectable()
 export class RefreshJwtStrategy extends PassportStrategy(
@@ -26,7 +26,7 @@ export class RefreshJwtStrategy extends PassportStrategy(
       secretOrKey: fs.readFileSync(
         path.join(
           __dirname,
-          `../../../../shared/public-key/${KEYS[appConf.node_env].public_key}`,
+          `../../../config/keys/${getKeys(appConf.node_env).public_key}`,
         ),
       ),
       algorithms: ['RS256'],

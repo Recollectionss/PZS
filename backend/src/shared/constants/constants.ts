@@ -18,6 +18,8 @@ export const KEYS = {
   },
 };
 
+export const getKeys = (env: string) => KEYS[env] ?? KEYS.development;
+
 export enum UserProfileType {
   USER = 'USER',
   ADMIN = 'ADMIN',

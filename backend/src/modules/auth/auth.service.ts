@@ -1,4 +1,10 @@
-import {BadRequestException, HttpStatus, Inject, Injectable} from '@nestjs/common';
+import {
+  BadRequestException,
+  HttpStatus,
+  Inject,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { UserAuthDto } from './dto/user_auth.dto';
 import { UserService } from '../user/user.service';
 import { JwtAuthService } from './jwt/jwt_auth.service';
@@ -9,6 +15,7 @@ import jwtConfig from '../../config/jwt.config';
 import { JwtService } from '@nestjs/jwt';
 import { JwtPayload } from './strategy/jwt.strategy';
 import { OAuthUserDto } from './dto/oauth-user.dto';
+import { UserEntity } from '../user/entity/user.entity';
 
 @Injectable()
 export class AuthService {
@@ -23,6 +30,9 @@ export class AuthService {
 
   async signIn(data: UserAuthDto, res: Response) {
     const dataValues = await this.userService.getByEmail(data.email);
+    if (!dataValues) {
+      throw new BadRequestException('Invalid credentials');
+    }
     await this.validatePassword(data.password, dataValues.password);
 
     const tokens = this.jwtAuthService.generateTokens({
@@ -39,8 +49,11 @@ export class AuthService {
   }
 
   async signUp(data: UserAuthDto, res: Response) {
-    data.password = await this.hashingService.setHash(data.password);
-    const dataValues = await this.userService.create(data);
+    const hashedPassword = await this.hashingService.setHash(data.password);
+    const dataValues = await this.userService.create({
+      email: data.email,
+      password: hashedPassword,
+    });
 
     const tokens = this.jwtAuthService.generateTokens({
       sub: dataValues.id,
@@ -61,7 +74,7 @@ export class AuthService {
     if (typeof refreshToken === 'undefined') {
       return res.status(HttpStatus.OK).json({});
     }
-    res.clearCookie('refreshToken');
+    res.clearCookie('refreshToken', this.cookieOptions());
     return res.status(HttpStatus.OK).json({});
   }
 
@@ -71,6 +84,9 @@ export class AuthService {
       refreshToken,
     )) as JwtPayload;
     const userDataValues = await this.userService.getById(dataValues.sub);
+    if (!userDataValues) {
+      throw new UnauthorizedException('User not found');
+    }
     const tokens = this.jwtAuthService.generateTokens({
       sub: userDataValues.id,
       email: userDataValues.email,
@@ -81,31 +97,58 @@ export class AuthService {
     return res.status(HttpStatus.OK).json({ accessToken: tokens.accessToken });
   }
 
-  googleLogin() {}
+  async googleCallback(req: Request, res: Response) {
+    const user = req.user as UserEntity;
+    if (!user) {
+      throw new UnauthorizedException('Google authentication failed');
+    }
 
-  async googleCallback(req: Request, res: Response) {}
+    const tokens = this.jwtAuthService.generateTokens({
+      sub: user.id,
+      email: user.email,
+      userType: user.userType,
+    });
+
+    this.setTokenInCookie(res, tokens.refreshToken);
+    return res.status(HttpStatus.OK).json({
+      accessToken: tokens.accessToken,
+      email: user.email,
+    });
+  }
 
   private async validatePassword(
     password: string,
     hashedPassword: string,
   ): Promise<void> {
-    if (password === '') return;
-
-    if (!(await this.hashingService.compareHash(password, hashedPassword))) {
+    if (
+      !hashedPassword ||
+      !(await this.hashingService.compareHash(password, hashedPassword))
+    ) {
       throw new BadRequestException('Invalid credentials');
     }
   }
 
   private setTokenInCookie(res: Response, refreshToken: string) {
     return res.cookie('refreshToken', refreshToken, {
-      httpOnly: true,
-      secure: true,
-      sameSite: 'strict',
-      maxAge: this.jwtConf.refresh_ttl,
+      ...this.cookieOptions(),
+      // refresh_ttl is in seconds, maxAge is in milliseconds
+      maxAge: this.jwtConf.refresh_ttl * 1000,
     });
   }
 
+  private cookieOptions() {
+    return {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict' as const,
+    };
+  }
+
   async validateOAuthUser(data: OAuthUserDto) {
-    return this.userService.getByEmail(data.email);
+    const user = await this.userService.getByEmail(data.email);
+    if (user) {
+      return user;
+    }
+    return this.userService.createOAuth(data.email, data.googleId);
   }
 }

@@ -3,6 +3,9 @@ import { Sequelize } from 'sequelize-typescript';
 import { POSTGRES, SEQUELIZE } from '../../shared/constants/constants';
 import postgresConfig from '../../config/postgres.config';
 import appConfig from '../../config/app.config';
+import { UserEntity } from '../user/entity/user.entity';
+import { GameEntity } from '../game/enitity/game.entity';
+import { LibraryEntity } from '../library/entity/library.entity';
 
 export const postgresProviders = [
   {
@@ -13,7 +16,7 @@ export const postgresProviders = [
       appConf: ConfigType<typeof appConfig>,
     ) => {
       const sequelize = new Sequelize({
-        logging: console.log,
+        logging: appConf.node_env === 'development' ? console.log : false,
         dialect: POSTGRES,
         host: postgresConf.host,
         port: postgresConf.port,
@@ -21,7 +24,7 @@ export const postgresProviders = [
         username: postgresConf.user,
         password: postgresConf.pass,
       });
-      sequelize.addModels([]);
+      sequelize.addModels([UserEntity, GameEntity, LibraryEntity]);
 
       if (appConf.node_env === 'testing') {
         await sequelize.sync({ force: true });

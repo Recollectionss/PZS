@@ -1,11 +1,10 @@
 import { Column, DataType, HasMany, Model, Table } from 'sequelize-typescript';
-import { UUID } from 'sequelize';
 import { LibraryEntity } from '../../library/entity/library.entity';
 
 @Table({ tableName: 'game_entity' })
 export class GameEntity extends Model {
   @Column({
-    type: UUID,
+    type: DataType.UUID,
     defaultValue: DataType.UUIDV4,
     primaryKey: true,
     allowNull: false,

@@ -11,7 +11,7 @@ export class GameService {
     private readonly gameEntityRepository: typeof GameEntity,
   ) {}
 
-  async getOne(id: number): Promise<GameEntity> {
+  async getOne(id: string): Promise<GameEntity> {
     const dataValues = await this.gameEntityRepository.findByPk(id);
     if (!dataValues) {
       throw new NotFoundException('Game not found');
@@ -20,23 +20,26 @@ export class GameService {
   }
 
   async getMany(page: number, limit: number): Promise<GameEntity[]> {
+    page = Math.max(1, page);
+    limit = Math.min(Math.max(1, limit), 100);
     const offset = (page - 1) * limit;
     return await this.gameEntityRepository.findAll({
+      order: [['createdAt', 'DESC']],
       limit,
       offset,
     });
   }
 
-  async create(data: GameEntityDto): Promise<GameEntityDto> {
-    return this.gameEntityRepository.create({ data });
+  async create(data: GameEntityDto): Promise<GameEntity> {
+    return this.gameEntityRepository.create({ ...data });
   }
 
-  async update(id: string, data: UpdateGameEntityDto): Promise<GameEntityDto> {
-    const affectedCount = await this.gameEntityRepository.update(
-      { data },
+  async update(id: string, data: UpdateGameEntityDto): Promise<GameEntity> {
+    const [affectedCount] = await this.gameEntityRepository.update(
+      { ...data },
       { where: { id } },
     );
-    if (!affectedCount || affectedCount.length < 0) {
+    if (!affectedCount) {
       throw new NotFoundException('Game not found');
     }
     return this.gameEntityRepository.findByPk(id);

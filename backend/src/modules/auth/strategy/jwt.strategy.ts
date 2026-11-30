@@ -6,7 +6,7 @@ import * as path from 'node:path';
 import { ConfigType } from '@nestjs/config';
 import appConfig from '../../../config/app.config';
 import { UserJwtDataDto } from '../../../shared/dto/user-jwt-data.dto';
-import { KEYS } from '../../../shared/constants/constants';
+import { getKeys } from '../../../shared/constants/constants';
 
 export class JwtPayload extends UserJwtDataDto {
   exp: number;
@@ -25,7 +25,7 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
       secretOrKey: fs.readFileSync(
         path.join(
           __dirname,
-          `../../../config/keys/${KEYS[appConf.node_env].private_key}`,
+          `../../../config/keys/${getKeys(appConf.node_env).public_key}`,
         ),
       ),
       algorithms: ['RS256'],
