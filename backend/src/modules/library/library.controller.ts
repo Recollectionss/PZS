@@ -38,7 +38,7 @@ export class LibraryController {
   }
 
   @UseGuards(JwtGuard, RolesGuard)
-  @Roles(UserProfileType.USER, UserProfileType.ADMIN)
+  @Roles(UserProfileType.ADMIN)
   @Post()
   async addRecord(
     @UserData() userData: UserJwtDataDto,
@@ -58,7 +58,7 @@ export class LibraryController {
   }
 
   @UseGuards(JwtGuard, RolesGuard)
-  @Roles(UserProfileType.USER, UserProfileType.ADMIN)
+  @Roles(UserProfileType.ADMIN)
   @Delete(':id')
   async delete(
     @Param('id', ParseUUIDPipe) id: string,

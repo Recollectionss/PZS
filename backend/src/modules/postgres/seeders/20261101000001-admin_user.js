@@ -3,7 +3,7 @@
 const bcrypt = require('bcrypt');
 const { randomUUID } = require('node:crypto');
 
-const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@example.com';
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@library.com';
 
 module.exports = {
   async up(queryInterface) {

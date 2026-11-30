@@ -1,28 +1,118 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="uk">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{title}}</title>
+    <style>
+        body { font-family: system-ui, sans-serif; margin: 0; background: #f5f7fa; color: #1f2933; }
+        header { background: #fff; padding: 16px 32px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+        header nav a { margin-left: 16px; color: #3b5bdb; text-decoration: none; }
+        main { max-width: 800px; margin: 32px auto; padding: 0 16px; }
+        h1 { margin: 0 0 4px; }
+        .sub { margin: 0 0 24px; color: #52606d; }
+        .card { background: #fff; border-radius: 10px; padding: 16px 20px; margin-bottom: 12px; box-shadow: 0 1px 6px rgba(0,0,0,.06); display: flex; justify-content: space-between; gap: 16px; align-items: center; }
+        .card h2 { margin: 0 0 4px; font-size: 1.15rem; }
+        .card p { margin: 0 0 4px; color: #52606d; font-size: .9rem; }
+        select, button { padding: 8px 12px; border-radius: 6px; border: 1px solid #cbd2d9; background: #fff; font: inherit; }
+        button.primary { background: #3b5bdb; color: #fff; border-color: #3b5bdb; cursor: pointer; white-space: nowrap; }
+        button.secondary { cursor: pointer; }
+        .empty { color: #7b8794; }
+        dialog { border: 0; border-radius: 12px; padding: 24px; width: 320px; box-shadow: 0 8px 32px rgba(0,0,0,.2); }
+        dialog::backdrop { background: rgba(0,0,0,.4); }
+        dialog h3 { margin: 0 0 4px; }
+        dialog label { display: block; margin: 16px 0 4px; font-size: .9rem; }
+        dialog select { width: 100%; box-sizing: border-box; }
+        .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+        .error { color: #c92a2a; min-height: 1.2em; margin-top: 12px; font-size: .9rem; }
+    </style>
 </head>
 <body>
 <header>
-    <h1>{{title}}</h1>
-    <p>Browse our collection of games.</p>
+    <strong>Game Library</strong>
+    <nav>
+        <a href="/">Головна</a>
+        <a href="/cabinet">Мій кабінет</a>
+    </nav>
 </header>
-
 <main>
+    <h1>{{title}}</h1>
+    <p class="sub">Оберіть гру та додайте її до своєї бібліотеки.</p>
     {{#if games.length}}
         {{#each games}}
-            <article>
-                <h2>{{title}}</h2>
-                <p>{{description}}</p>
-                <p>Release date: {{releaseDate}}</p>
+            <article class="card">
+                <div>
+                    <h2>{{title}}</h2>
+                    <p>{{description}}</p>
+                    <p>Дата релізу: {{releaseDate}}</p>
+                </div>
+                <button class="primary add-btn" type="button" data-id="{{id}}" data-title="{{title}}">Додати в бібліотеку</button>
             </article>
         {{/each}}
     {{else}}
-        <p>No games available yet.</p>
+        <p class="empty">Ігор поки немає.</p>
     {{/if}}
 </main>
+
+<dialog id="dlg">
+    <h3 id="dlg-title"></h3>
+    <label for="status">Статус</label>
+    <select id="status">
+        <option value="PLANNED">Заплановано</option>
+        <option value="PLAYING">Граю</option>
+        <option value="COMPLETED">Пройдено</option>
+        <option value="ABANDONED">Закинуто</option>
+    </select>
+    <div class="error" id="error"></div>
+    <div class="actions">
+        <button class="secondary" type="button" id="cancel">Скасувати</button>
+        <button class="primary" type="button" id="confirm">Додати</button>
+    </div>
+</dialog>
+
+<script>
+    const $ = (id) => document.getElementById(id);
+    let currentGame = null;
+
+    async function ensureToken() {
+        if (localStorage.getItem('accessToken')) return true;
+        const r = await fetch('/api/auth/refresh', { method: 'PUT' });
+        if (!r.ok) return false;
+        localStorage.setItem('accessToken', (await r.json()).accessToken);
+        return true;
+    }
+
+    async function addToLibrary(retry = true) {
+        const res = await fetch('/api/library', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + localStorage.getItem('accessToken') },
+            body: JSON.stringify({ gameId: currentGame, status: $('status').value }),
+        });
+        if (res.status === 401 && retry) {
+            localStorage.removeItem('accessToken');
+            if (await ensureToken()) return addToLibrary(false);
+        }
+        if (res.status === 401) { window.location.href = '/auth/login'; return; }
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            const m = body.message;
+            $('error').textContent = Array.isArray(m) ? m.join('. ') : m || 'Помилка';
+            return;
+        }
+        window.location.href = '/cabinet';
+    }
+
+    document.querySelectorAll('.add-btn').forEach((btn) => {
+        btn.onclick = async () => {
+            if (!(await ensureToken())) { window.location.href = '/auth/login'; return; }
+            currentGame = btn.dataset.id;
+            $('dlg-title').textContent = btn.dataset.title;
+            $('error').textContent = '';
+            $('dlg').showModal();
+        };
+    });
+    $('cancel').onclick = () => $('dlg').close();
+    $('confirm').onclick = () => addToLibrary();
+</script>
 </body>
 </html>
