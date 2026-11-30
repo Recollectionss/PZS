@@ -22,7 +22,18 @@
         dialog::backdrop { background: rgba(0,0,0,.4); }
         dialog h3 { margin: 0 0 4px; }
         dialog label { display: block; margin: 16px 0 4px; font-size: .9rem; }
-        dialog select { width: 100%; box-sizing: border-box; }
+        dialog select, dialog input, dialog textarea { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #cbd2d9; border-radius: 6px; font: inherit; }
+        #create-btn { margin-bottom: 16px; }
+        .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 24px; font-size: .9rem; }
+        .filters input, .filters select { padding: 8px; border: 1px solid #cbd2d9; border-radius: 6px; font: inherit; background: #fff; }
+        .filters label { display: flex; gap: 6px; align-items: center; }
+        .pager { display: flex; gap: 12px; align-items: center; justify-content: center; margin: 24px 0; color: #52606d; font-size: .9rem; }
+        .pages { display: flex; gap: 4px; align-items: center; }
+        .page { min-width: 36px; height: 36px; padding: 0 8px; box-sizing: border-box; border: 1px solid #cbd2d9; border-radius: 6px; background: #fff; font: inherit; color: #1f2933; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+        .page.current { background: #3b5bdb; border-color: #3b5bdb; color: #fff; cursor: default; }
+        .ellipsis { padding: 0 4px; }
+        .total { text-align: center; color: #7b8794; font-size: .85rem; margin: 0 0 24px; }
+        .filters .reset { color: #3b5bdb; text-decoration: none; }
         .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
         .link-btn { text-decoration: none; padding: 8px 12px; border-radius: 6px; display: inline-block; }
         dialog p { margin: 8px 0 0; color: #52606d; }
@@ -40,19 +51,52 @@
 <main>
     <h1>{{title}}</h1>
     <p class="sub">Оберіть гру та додайте її до своєї бібліотеки.</p>
+    <p><button class="primary" type="button" id="create-btn" hidden>Створити гру</button></p>
+    <form class="filters" method="get" action="/games">
+        <input type="search" name="search" value="{{filters.search}}" placeholder="Пошук за назвою...">
+        <label>Реліз від <input type="date" name="releaseFrom" value="{{filters.releaseFrom}}"></label>
+        <label>до <input type="date" name="releaseTo" value="{{filters.releaseTo}}"></label>
+        <label>Сортувати за
+            <select name="sortBy">
+                {{#each sortOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+            </select>
+        </label>
+        <select name="order">
+            {{#each orderOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+        <button class="primary" type="submit">Знайти</button>
+        <a class="reset" href="/games">Скинути</a>
+    </form>
     {{#if games.length}}
         {{#each games}}
             <article class="card">
                 <div>
                     <h2>{{title}}</h2>
                     <p>{{description}}</p>
-                    <p>Дата релізу: {{releaseDate}}</p>
+                    {{#if releaseDate}}<p>Дата релізу: {{releaseDate}}</p>{{/if}}
                 </div>
                 <button class="primary add-btn" type="button" data-id="{{id}}" data-title="{{title}}">Додати в бібліотеку</button>
             </article>
         {{/each}}
+        <form class="pager" method="get" action="/games">
+            <input type="hidden" name="search" value="{{filters.search}}">
+            <input type="hidden" name="releaseFrom" value="{{filters.releaseFrom}}">
+            <input type="hidden" name="releaseTo" value="{{filters.releaseTo}}">
+            <input type="hidden" name="sortBy" value="{{filters.sortBy}}">
+            <input type="hidden" name="order" value="{{filters.order}}">
+            {{#if prevPage}}<button class="secondary" type="submit" name="page" value="{{prevPage}}">← Назад</button>{{/if}}
+            <span class="pages">
+                {{#each pageItems}}
+                    {{#if ellipsis}}<span class="ellipsis">…</span>
+                    {{else if current}}<span class="page current">{{page}}</span>
+                    {{else}}<button class="page" type="submit" name="page" value="{{page}}">{{page}}</button>{{/if}}
+                {{/each}}
+            </span>
+            {{#if nextPage}}<button class="secondary" type="submit" name="page" value="{{nextPage}}">Далі →</button>{{/if}}
+        </form>
+        <p class="total">Знайдено ігор: {{total}}</p>
     {{else}}
-        <p class="empty">Ігор поки немає.</p>
+        <p class="empty">Ігор не знайдено.</p>
     {{/if}}
 </main>
 
@@ -70,6 +114,23 @@
         <button class="secondary" type="button" id="cancel">Скасувати</button>
         <button class="primary" type="button" id="confirm">Додати</button>
     </div>
+</dialog>
+
+<dialog id="create-dlg">
+    <form id="create-form">
+        <h3>Нова гра</h3>
+        <label for="g-title">Назва</label>
+        <input id="g-title" required>
+        <label for="g-desc">Опис</label>
+        <textarea id="g-desc" rows="3"></textarea>
+        <label for="g-date">Дата релізу</label>
+        <input id="g-date" type="date">
+        <div class="error" id="create-error"></div>
+        <div class="actions">
+            <button class="secondary" type="button" id="create-cancel">Скасувати</button>
+            <button class="primary" type="submit">Створити</button>
+        </div>
+    </form>
 </dialog>
 
 <dialog id="login-dlg">
@@ -112,6 +173,49 @@
         }
         window.location.href = '/cabinet';
     }
+
+    // "create game" is shown to admins only (the API enforces it too)
+    async function api(path, options = {}) {
+        const res = await fetch('/api' + path, {
+            ...options,
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + localStorage.getItem('accessToken') },
+        });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            const m = body.message;
+            throw new Error(Array.isArray(m) ? m.join('. ') : m || 'Помилка');
+        }
+        return body;
+    }
+
+    (async () => {
+        if (!(await ensureToken())) return;
+        try {
+            const me = await api('/user/me');
+            if (me.userType === 'ADMIN') $('create-btn').hidden = false;
+        } catch (e) { /* not an admin / not signed in */ }
+    })();
+
+    $('create-btn').onclick = () => {
+        $('create-form').reset();
+        $('create-error').textContent = '';
+        $('create-dlg').showModal();
+    };
+    $('create-cancel').onclick = () => $('create-dlg').close();
+    $('create-form').onsubmit = async (e) => {
+        e.preventDefault();
+        try {
+            await api('/game', {
+                method: 'POST',
+                body: JSON.stringify({
+                    title: $('g-title').value.trim(),
+                    description: $('g-desc').value.trim() || undefined,
+                    releaseDate: $('g-date').value || undefined,
+                }),
+            });
+            window.location.reload();
+        } catch (err) { $('create-error').textContent = err.message; }
+    };
 
     document.querySelectorAll('.add-btn').forEach((btn) => {
         btn.onclick = async () => {

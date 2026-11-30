@@ -1,11 +1,9 @@
 import {
   Body,
   Controller,
-  DefaultValuePipe,
   Delete,
   Get,
   Param,
-  ParseIntPipe,
   ParseUUIDPipe,
   Post,
   Put,
@@ -18,6 +16,7 @@ import { RolesGuard } from '../../shared/guard/roles/roles.guard';
 import { JwtGuard } from '../../shared/guard/jwt.guard';
 import { Roles } from '../../shared/decorators/roles/roles.decorator';
 import { GameEntityDto } from './dto/game.entity.dto';
+import { GameQueryDto } from './dto/game-query.dto';
 import { UpdateGameEntityDto } from './dto/update_game.entity.dto';
 
 @Controller('game')
@@ -30,11 +29,9 @@ export class GameRestController {
   }
 
   @Get()
-  async getMany(
-    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
-    @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
-  ) {
-    return this.gameService.getMany(page, limit);
+  async getMany(@Query() query: GameQueryDto) {
+    const { items, total } = await this.gameService.getMany(query);
+    return { items, total, page: query.page, limit: query.limit };
   }
 
   @UseGuards(JwtGuard, RolesGuard)

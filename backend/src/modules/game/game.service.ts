@@ -3,6 +3,8 @@ import { GAME_ENTITY_REPOSITORY } from '../../shared/constants/constants';
 import { GameEntity } from './enitity/game.entity';
 import { GameEntityDto } from './dto/game.entity.dto';
 import { UpdateGameEntityDto } from './dto/update_game.entity.dto';
+import { GameQueryDto } from './dto/game-query.dto';
+import { Op, WhereOptions } from 'sequelize';
 
 @Injectable()
 export class GameService {
@@ -19,15 +21,39 @@ export class GameService {
     return dataValues;
   }
 
-  async getMany(page: number, limit: number): Promise<GameEntity[]> {
-    page = Math.max(1, page);
-    limit = Math.min(Math.max(1, limit), 100);
-    const offset = (page - 1) * limit;
-    return await this.gameEntityRepository.findAll({
-      order: [['createdAt', 'DESC']],
+  async getMany(
+    query: GameQueryDto,
+  ): Promise<{ items: GameEntity[]; total: number }> {
+    const { page, limit, search, releaseFrom, releaseTo, sortBy, order } =
+      query;
+
+    const where: WhereOptions = {};
+    if (search) {
+      // escape LIKE wildcards so the search is a plain substring match
+      const escaped = search.replace(/[\\%_]/g, '\\$&');
+      where['title'] = { [Op.iLike]: `%${escaped}%` };
+    }
+    if (releaseFrom || releaseTo) {
+      const range: Record<symbol, Date> = {};
+      if (releaseFrom) range[Op.gte] = releaseFrom;
+      if (releaseTo) {
+        const end = new Date(releaseTo);
+        end.setUTCHours(23, 59, 59, 999);
+        range[Op.lte] = end;
+      }
+      where['releaseDate'] = range;
+    }
+
+    const { rows, count } = await this.gameEntityRepository.findAndCountAll({
+      where,
+      order: [
+        [sortBy, `${order.toUpperCase()} NULLS LAST`],
+        ['title', 'ASC'],
+      ],
       limit,
-      offset,
+      offset: (page - 1) * limit,
     });
+    return { items: rows, total: count };
   }
 
   async create(data: GameEntityDto): Promise<GameEntity> {
