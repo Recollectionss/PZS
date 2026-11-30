@@ -15,7 +15,7 @@
         .card h2 { margin: 0 0 4px; font-size: 1.15rem; }
         .card p { margin: 0 0 4px; color: #52606d; font-size: .9rem; }
         select, button { padding: 8px 12px; border-radius: 6px; border: 1px solid #cbd2d9; background: #fff; font: inherit; }
-        button.primary { background: #3b5bdb; color: #fff; border-color: #3b5bdb; cursor: pointer; white-space: nowrap; }
+        .primary { background: #3b5bdb; color: #fff; border-color: #3b5bdb; cursor: pointer; white-space: nowrap; }
         button.secondary { cursor: pointer; }
         .empty { color: #7b8794; }
         dialog { border: 0; border-radius: 12px; padding: 24px; width: 320px; box-shadow: 0 8px 32px rgba(0,0,0,.2); }
@@ -24,6 +24,8 @@
         dialog label { display: block; margin: 16px 0 4px; font-size: .9rem; }
         dialog select { width: 100%; box-sizing: border-box; }
         .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+        .link-btn { text-decoration: none; padding: 8px 12px; border-radius: 6px; display: inline-block; }
+        dialog p { margin: 8px 0 0; color: #52606d; }
         .error { color: #c92a2a; min-height: 1.2em; margin-top: 12px; font-size: .9rem; }
     </style>
 </head>
@@ -70,6 +72,15 @@
     </div>
 </dialog>
 
+<dialog id="login-dlg">
+    <h3>Потрібен вхід</h3>
+    <p>Щоб додати гру до бібліотеки, увійдіть в акаунт.</p>
+    <div class="actions">
+        <button class="secondary" type="button" id="login-cancel">Скасувати</button>
+        <a class="primary link-btn" href="/auth/login">Увійти</a>
+    </div>
+</dialog>
+
 <script>
     const $ = (id) => document.getElementById(id);
     let currentGame = null;
@@ -92,7 +103,7 @@
             localStorage.removeItem('accessToken');
             if (await ensureToken()) return addToLibrary(false);
         }
-        if (res.status === 401) { window.location.href = '/auth/login'; return; }
+        if (res.status === 401) { $('dlg').close(); $('login-dlg').showModal(); return; }
         const body = await res.json().catch(() => ({}));
         if (!res.ok) {
             const m = body.message;
@@ -104,13 +115,14 @@
 
     document.querySelectorAll('.add-btn').forEach((btn) => {
         btn.onclick = async () => {
-            if (!(await ensureToken())) { window.location.href = '/auth/login'; return; }
+            if (!(await ensureToken())) { $('login-dlg').showModal(); return; }
             currentGame = btn.dataset.id;
             $('dlg-title').textContent = btn.dataset.title;
             $('error').textContent = '';
             $('dlg').showModal();
         };
     });
+    $('login-cancel').onclick = () => $('login-dlg').close();
     $('cancel').onclick = () => $('dlg').close();
     $('confirm').onclick = () => addToLibrary();
 </script>

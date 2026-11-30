@@ -12,6 +12,8 @@ import { HashingService } from './hashing/hashing.service';
 import { Request, Response } from 'express';
 import { ConfigType } from '@nestjs/config';
 import jwtConfig from '../../config/jwt.config';
+import appConfig from '../../config/app.config';
+import { GOOGLE_CLIENT_FRONTEND } from '../../shared/constants/constants';
 import { JwtService } from '@nestjs/jwt';
 import { JwtPayload } from './strategy/jwt.strategy';
 import { OAuthUserDto } from './dto/oauth-user.dto';
@@ -26,6 +28,8 @@ export class AuthService {
     @Inject(jwtConfig.KEY)
     private readonly jwtConf: ConfigType<typeof jwtConfig>,
     private readonly jwtService: JwtService,
+    @Inject(appConfig.KEY)
+    private readonly appConf: ConfigType<typeof appConfig>,
   ) {}
 
   async signIn(data: UserAuthDto, res: Response) {
@@ -110,8 +114,13 @@ export class AuthService {
     });
 
     this.setTokenInCookie(res, tokens.refreshToken);
-    // The access token is not put in the URL: the cabinet page obtains it
-    // through /api/auth/refresh using the refresh cookie set above.
+    // The access token is not put in the URL: the client obtains it through
+    // PUT /api/auth/refresh using the refresh cookie set above.
+    if (req.query.state === GOOGLE_CLIENT_FRONTEND) {
+      return res.redirect(
+        `${this.appConf.frontend_origin}/auth/google/callback`,
+      );
+    }
     return res.redirect('/cabinet');
   }
 
