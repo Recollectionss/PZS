@@ -110,10 +110,9 @@ export class AuthService {
     });
 
     this.setTokenInCookie(res, tokens.refreshToken);
-    return res.status(HttpStatus.OK).json({
-      accessToken: tokens.accessToken,
-      email: user.email,
-    });
+    // The access token is not put in the URL: the cabinet page obtains it
+    // through /api/auth/refresh using the refresh cookie set above.
+    return res.redirect('/cabinet');
   }
 
   private async validatePassword(

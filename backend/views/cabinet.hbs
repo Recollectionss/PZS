@@ -108,7 +108,12 @@
     }
 
     async function init() {
-        if (!localStorage.getItem('accessToken')) return toLogin();
+        if (!localStorage.getItem('accessToken')) {
+            // e.g. after Google sign-in: only the refresh cookie exists
+            const r = await fetch('/api/auth/refresh', { method: 'PUT' });
+            if (!r.ok) return toLogin();
+            localStorage.setItem('accessToken', (await r.json()).accessToken);
+        }
         fill($('status-select'), Object.entries(STATUSES));
         try {
             const me = await api('/user/me');
